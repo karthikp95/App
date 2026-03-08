@@ -32,6 +32,7 @@ interface AppContextValue {
   categories: MenuCategory[];
   menuItems: MenuItem[];
   cart: CartItem[];
+  memberCounts: Record<string, number>;
   activeClient: Client | null;
   loading: boolean;
 
@@ -40,6 +41,7 @@ interface AppContextValue {
   removeFromCart: (menuItemId: string) => void;
   clearCart: () => void;
   isInCart: (menuItemId: string) => boolean;
+  setMemberCount: (categoryId: string, count: number) => void;
 
   refreshClients: () => Promise<void>;
   refreshCategories: () => Promise<void>;
@@ -68,6 +70,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [memberCounts, setMemberCounts] = useState<Record<string, number>>({});
   const [activeClient, setActiveClient] = useState<Client | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -206,12 +209,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCart((prev) => prev.filter((c) => c.menuItemId !== menuItemId));
   }, []);
 
-  const clearCart = useCallback(() => setCart([]), []);
+  const clearCart = useCallback(() => {
+    setCart([]);
+    setMemberCounts({});
+  }, []);
 
   const isInCart = useCallback(
     (menuItemId: string) => cart.some((c) => c.menuItemId === menuItemId),
     [cart]
   );
+
+  const setMemberCount = useCallback((categoryId: string, count: number) => {
+    setMemberCounts((prev) => ({ ...prev, [categoryId]: Math.max(0, count) }));
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -219,6 +229,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       categories,
       menuItems,
       cart,
+      memberCounts,
       activeClient,
       loading,
       setActiveClient,
@@ -226,6 +237,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       removeFromCart,
       clearCart,
       isInCart,
+      setMemberCount,
       refreshClients,
       refreshCategories,
       refreshMenuItems,
@@ -246,12 +258,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       categories,
       menuItems,
       cart,
+      memberCounts,
       activeClient,
       loading,
       addToCart,
       removeFromCart,
       clearCart,
       isInCart,
+      setMemberCount,
       refreshClients,
       refreshCategories,
       refreshMenuItems,

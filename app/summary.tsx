@@ -21,25 +21,27 @@ import { useApp } from "@/context/AppContext";
 
 export default function SummaryScreen() {
   const insets = useSafeAreaInsets();
-  const { cart, activeClient, saveOrder, clearCart } = useApp();
+  const { cart, memberCounts, categories, activeClient, saveOrder, clearCart } = useApp();
   const [saving, setSaving] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
   const grouped = useMemo(() => {
-    const map: Record<string, typeof cart> = {};
+    const map: Record<string, { items: typeof cart; categoryId: string }> = {};
     for (const item of cart) {
-      if (!map[item.category]) map[item.category] = [];
-      map[item.category].push(item);
+      if (!map[item.category]) map[item.category] = { items: [], categoryId: item.categoryId };
+      map[item.category].items.push(item);
     }
     return Object.entries(map);
   }, [cart]);
 
+  const getCategoryId = (catName: string) =>
+    categories.find((c) => c.name === catName)?.id ?? "";
+
   const buildPdfHtml = (withImages: boolean) => {
     const clientSection = activeClient
-      ? `
-      <div class="client-section">
+      ? `<div class="client-section">
         <h2>Client Details</h2>
         <table class="client-table">
           <tr><td class="label">Name</td><td>${activeClient.name}</td></tr>
@@ -51,38 +53,27 @@ export default function SummaryScreen() {
       : "";
 
     const menuSection = grouped
-      .map(
-        ([category, items]) => `
-      <div class="category-section">
-        <h3 class="category-title">${category}</h3>
-        ${
-          withImages
-            ? `<div class="food-grid">${items
-                .map(
-                  (item) => `
+      .map(([category, { items, categoryId }]) => {
+        const members = memberCounts[categoryId] ?? 0;
+        const memberBadge = members > 0
+          ? `<span class="members-badge">👥 ${members} Members</span>`
+          : "";
+        return `<div class="category-section">
+        <h3 class="category-title">${category} ${memberBadge}</h3>
+        ${withImages
+          ? `<div class="food-grid">${items.map((item) => `
               <div class="food-item">
-                ${
-                  item.image
-                    ? `<img src="${item.image}" class="food-img" alt="${item.foodName}" />`
-                    : `<div class="food-img-placeholder"></div>`
-                }
+                ${item.image
+              ? `<img src="${item.image}" class="food-img" alt="${item.foodName}" />`
+              : `<div class="food-img-placeholder"></div>`}
                 <div class="food-name">${item.foodName}</div>
-              </div>`
-                )
-                .join("")}</div>`
-            : `<ul class="food-list">${items
-                .map((item) => `<li>${item.foodName}</li>`)
-                .join("")}</ul>`
-        }
-      </div>`
-      )
+              </div>`).join("")}</div>`
+          : `<ul class="food-list">${items.map((item) => `<li>${item.foodName}</li>`).join("")}</ul>`}
+      </div>`;
+      })
       .join("");
 
-    return `
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
+    return `<!DOCTYPE html><html><head><meta charset="UTF-8">
 <style>
   body { font-family: Arial, sans-serif; padding: 30px; color: #1A0A00; background: #fff; }
   h1 { color: #E8600A; font-size: 28px; margin-bottom: 4px; }
@@ -93,17 +84,17 @@ export default function SummaryScreen() {
   .client-table td { padding: 8px 4px; font-size: 15px; }
   .client-table .label { font-weight: bold; color: #7A4A2A; width: 120px; }
   .category-section { margin-bottom: 24px; }
-  .category-title { background: #E8600A; color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 16px; margin-bottom: 12px; }
+  .category-title { background: #E8600A; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 12px; }
+  .members-badge { background: rgba(255,255,255,0.25); border-radius: 12px; padding: 2px 10px; font-size: 13px; font-weight: normal; }
   .food-grid { display: flex; flex-wrap: wrap; gap: 12px; }
   .food-item { text-align: center; width: 120px; }
   .food-img { width: 120px; height: 90px; object-fit: cover; border-radius: 8px; border: 1px solid #F0D5C0; }
   .food-img-placeholder { width: 120px; height: 90px; background: #FFF0E6; border-radius: 8px; border: 1px solid #F0D5C0; }
   .food-name { font-size: 13px; margin-top: 6px; font-weight: 600; color: #1A0A00; }
   .food-list { margin: 0; padding-left: 20px; }
-  .food-list li { font-size: 15px; padding: 4px 0; border-bottom: 1px solid #F0D5C0; }
+  .food-list li { font-size: 15px; padding: 5px 0; border-bottom: 1px solid #F0D5C0; }
   .footer { margin-top: 32px; padding-top: 16px; border-top: 2px solid #E8600A; color: #7A4A2A; font-size: 12px; text-align: center; }
-</style>
-</head>
+</style></head>
 <body>
   <h1>CaterPro Menu Summary</h1>
   <div class="subtitle">Generated on ${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</div>
@@ -111,8 +102,7 @@ export default function SummaryScreen() {
   <h2 style="color:#E8600A;margin-bottom:16px;">Selected Menu (${cart.length} items)</h2>
   ${menuSection}
   <div class="footer">Generated by CaterPro &bull; Professional Catering Management</div>
-</body>
-</html>`;
+</body></html>`;
   };
 
   const handleGeneratePdf = async (withImages: boolean) => {
@@ -124,13 +114,11 @@ export default function SummaryScreen() {
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(uri, {
           mimeType: "application/pdf",
-          dialogTitle: withImages
-            ? "Share Menu PDF (with images)"
-            : "Share Menu PDF",
+          dialogTitle: withImages ? "Share Menu PDF (with images)" : "Share Menu PDF",
           UTI: "com.adobe.pdf",
         });
       }
-    } catch (e) {
+    } catch {
       Alert.alert("Error", "Failed to generate PDF. Please try again.");
     } finally {
       setSaving(false);
@@ -176,22 +164,10 @@ export default function SummaryScreen() {
         {activeClient && (
           <Animated.View entering={FadeInDown.delay(100).springify()} style={styles.clientCard}>
             <Text style={styles.sectionLabel}>Client Details</Text>
-            <View style={styles.clientRow}>
-              <Ionicons name="person-circle-outline" size={18} color={Colors.primary} />
-              <Text style={styles.clientValue}>{activeClient.name}</Text>
-            </View>
-            <View style={styles.clientRow}>
-              <Ionicons name="call-outline" size={18} color={Colors.textMuted} />
-              <Text style={styles.clientValue}>{activeClient.phone}</Text>
-            </View>
-            <View style={styles.clientRow}>
-              <Ionicons name="calendar-outline" size={18} color={Colors.textMuted} />
-              <Text style={styles.clientValue}>{activeClient.eventDate}</Text>
-            </View>
-            <View style={styles.clientRow}>
-              <Ionicons name="location-outline" size={18} color={Colors.textMuted} />
-              <Text style={styles.clientValue}>{activeClient.address}</Text>
-            </View>
+            <ClientRow icon="person-circle-outline" value={activeClient.name} />
+            <ClientRow icon="call-outline" value={activeClient.phone} />
+            <ClientRow icon="calendar-outline" value={activeClient.eventDate} />
+            <ClientRow icon="location-outline" value={activeClient.address} />
           </Animated.View>
         )}
 
@@ -201,45 +177,61 @@ export default function SummaryScreen() {
             <Text style={styles.totalBadge}>{cart.length} items</Text>
           </View>
 
-          {grouped.map(([category, items], gIndex) => (
-            <Animated.View
-              key={category}
-              entering={FadeInDown.delay(gIndex * 80 + 200).springify()}
-              style={styles.categoryBlock}
-            >
-              <View style={styles.categoryHeader}>
-                <Ionicons name="restaurant-outline" size={16} color={Colors.primary} />
-                <Text style={styles.categoryName}>{category}</Text>
-                <Text style={styles.categoryCount}>{items.length}</Text>
-              </View>
-              {items.map((item) => (
-                <View key={item.menuItemId} style={styles.summaryItem}>
-                  <View style={styles.itemDot} />
-                  <Text style={styles.itemName}>{item.foodName}</Text>
+          {grouped.map(([category, { items, categoryId }], gIndex) => {
+            const members = memberCounts[categoryId] ?? 0;
+            return (
+              <Animated.View
+                key={category}
+                entering={FadeInDown.delay(gIndex * 80 + 200).springify()}
+                style={styles.categoryBlock}
+              >
+                <View style={styles.categoryHeader}>
+                  <Ionicons name="restaurant-outline" size={15} color={Colors.primary} />
+                  <Text style={styles.categoryName}>{category}</Text>
+                  <Text style={styles.categoryCount}>{items.length}</Text>
+                  {members > 0 && (
+                    <View style={styles.membersBadge}>
+                      <Ionicons name="people" size={12} color={Colors.info} />
+                      <Text style={styles.membersBadgeText}>{members} members</Text>
+                    </View>
+                  )}
                 </View>
-              ))}
-            </Animated.View>
-          ))}
+                {items.map((item) => (
+                  <View key={item.menuItemId} style={styles.summaryItem}>
+                    <View style={styles.itemDot} />
+                    <Text style={styles.itemName}>{item.foodName}</Text>
+                  </View>
+                ))}
+              </Animated.View>
+            );
+          })}
         </Animated.View>
       </ScrollView>
 
       <View style={[styles.bottomActions, { paddingBottom: bottomPad + 12 }]}>
-        <Pressable
-          style={[styles.pdfBtn, styles.pdfBtnImages]}
-          onPress={() => handleGeneratePdf(true)}
-          disabled={saving}
-        >
-          <Ionicons name="image-outline" size={20} color={Colors.primary} />
-          <Text style={styles.pdfBtnText}>PDF with Images</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.pdfBtn, styles.pdfBtnText2]}
-          onPress={() => handleGeneratePdf(false)}
-          disabled={saving}
-        >
-          <Ionicons name="document-outline" size={20} color={Colors.info} />
-          <Text style={[styles.pdfBtnText, { color: Colors.info }]}>PDF Details Only</Text>
-        </Pressable>
+        <View style={styles.pdfRow}>
+          <Pressable
+            style={[styles.pdfBtn, { borderColor: Colors.primary }]}
+            onPress={() => handleGeneratePdf(true)}
+            disabled={saving}
+          >
+            <Ionicons name="image-outline" size={18} color={Colors.primary} />
+            <Text style={[styles.pdfBtnText, { color: Colors.primary }]}>
+              PDF with Images
+            </Text>
+          </Pressable>
+          <Pressable
+            style={[styles.pdfBtn, { borderColor: Colors.info }]}
+            onPress={() => handleGeneratePdf(false)}
+            disabled={saving}
+          >
+            <Ionicons name="document-outline" size={18} color={Colors.info} />
+            <Text style={[styles.pdfBtnText, { color: Colors.info }]}>
+              Details Only
+            </Text>
+          </Pressable>
+        </View>
+
         <Pressable
           style={styles.finishBtn}
           onPress={handleFinish}
@@ -250,7 +242,7 @@ export default function SummaryScreen() {
           ) : (
             <>
               <Ionicons name="checkmark-circle" size={22} color="#fff" />
-              <Text style={styles.finishBtnText}>Save & Finish Order</Text>
+              <Text style={styles.finishBtnText}>Save &amp; Finish Order</Text>
             </>
           )}
         </Pressable>
@@ -259,11 +251,23 @@ export default function SummaryScreen() {
   );
 }
 
+function ClientRow({
+  icon,
+  value,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  value: string;
+}) {
+  return (
+    <View style={styles.clientRow}>
+      <Ionicons name={icon} size={16} color={Colors.textMuted} />
+      <Text style={styles.clientValue}>{value}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
+  container: { flex: 1, backgroundColor: Colors.background },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -274,21 +278,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     justifyContent: "space-between",
   },
-  backBtn: {
-    width: 40,
-    height: 40,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.text,
-  },
-  scroll: {
-    paddingHorizontal: 16,
-    paddingTop: 20,
-  },
+  backBtn: { width: 40, height: 40, justifyContent: "center", alignItems: "center" },
+  headerTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: Colors.text },
+  scroll: { paddingHorizontal: 16, paddingTop: 20 },
+
   clientCard: {
     backgroundColor: Colors.surface,
     borderRadius: 16,
@@ -304,24 +297,16 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   sectionLabel: {
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: "Inter_700Bold",
     color: Colors.primary,
     textTransform: "uppercase",
     letterSpacing: 0.8,
-    marginBottom: 6,
+    marginBottom: 4,
   },
-  clientRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  clientValue: {
-    fontSize: 15,
-    fontFamily: "Inter_500Medium",
-    color: Colors.text,
-    flex: 1,
-  },
+  clientRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  clientValue: { fontSize: 14, fontFamily: "Inter_500Medium", color: Colors.text, flex: 1 },
+
   menuHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -351,47 +336,49 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     backgroundColor: Colors.surfaceAlt,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
   },
-  categoryName: {
-    flex: 1,
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.text,
-  },
+  categoryName: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: Colors.text },
   categoryCount: {
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
     color: Colors.primary,
     backgroundColor: Colors.primary + "22",
-    paddingHorizontal: 8,
+    paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 8,
+    borderRadius: 7,
+  },
+  membersBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: Colors.info + "18",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    marginLeft: 2,
+  },
+  membersBadgeText: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.info,
   },
   summaryItem: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 10,
+    paddingVertical: 9,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
   },
-  itemDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: Colors.primary,
-  },
-  itemName: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: Colors.text,
-  },
+  itemDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Colors.primary },
+  itemName: { fontSize: 14, fontFamily: "Inter_400Regular", color: Colors.text },
+
   bottomActions: {
     position: "absolute",
     bottom: 0,
@@ -404,32 +391,18 @@ const styles = StyleSheet.create({
     borderTopColor: Colors.border,
     gap: 8,
   },
-  pdfRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
+  pdfRow: { flexDirection: "row", gap: 8 },
   pdfBtn: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 7,
     borderRadius: 12,
     paddingVertical: 12,
     borderWidth: 1.5,
-    borderColor: Colors.border,
   },
-  pdfBtnImages: {
-    borderColor: Colors.primary,
-  },
-  pdfBtnText2: {
-    borderColor: Colors.info,
-  },
-  pdfBtnText: {
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.primary,
-  },
+  pdfBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   finishBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -444,9 +417,5 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 6,
   },
-  finishBtnText: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
-  },
+  finishBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#fff" },
 });
