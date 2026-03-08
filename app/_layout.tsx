@@ -1,4 +1,3 @@
-// template
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -11,17 +10,33 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { queryClient } from "@/lib/query-client";
+import { AppProvider } from "@/context/AppContext";
+import Colors from "@/constants/colors";
 
-// Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
 function RootLayoutNav() {
   return (
-    <Stack screenOptions={{ headerBackTitle: "Back" }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: Colors.background },
+        animation: "slide_from_right",
+      }}
+    >
+      <Stack.Screen name="index" />
+      <Stack.Screen name="client-details" />
+      <Stack.Screen name="categories" />
+      <Stack.Screen name="food-items" />
+      <Stack.Screen name="cart" />
+      <Stack.Screen name="summary" />
+      <Stack.Screen name="history" />
+      <Stack.Screen name="manage-menu" />
+      <Stack.Screen name="manage-items" />
+      <Stack.Screen name="search" />
+      <Stack.Screen name="+not-found" />
     </Stack>
   );
 }
@@ -45,10 +60,10 @@ export default function RootLayout() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <GestureHandlerRootView>
-          <KeyboardProvider>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <AppProvider>
             <RootLayoutNav />
-          </KeyboardProvider>
+          </AppProvider>
         </GestureHandlerRootView>
       </QueryClientProvider>
     </ErrorBoundary>
