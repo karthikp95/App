@@ -1,0 +1,403 @@
+Create a complete Android tablet mobile application for a Catering Business that works completely OFFLINE. The app will be used by a catering business owner during client meetings to show food menu items with pictures and record client selections digitally instead of using paper.
+
+The application must be built using React Native with Expo and must run smoothly on Android tablets.
+
+The app must work completely OFFLINE with all data stored locally on the device.
+
+---
+
+MAIN OBJECTIVE
+
+The app should allow the catering owner to:
+
+1. Enter client details
+2. Show food menu items with pictures
+3. Allow the client to select menu items
+4. Automatically build a menu list
+5. Generate professional PDF summaries
+6. Export client backup files
+7. Manage menu categories and items directly from the tablet
+8. Maintain client history
+9. Quickly reuse previous menus
+10. Work fully offline without internet
+
+---
+
+TECHNOLOGY
+
+Use:
+
+React Native with Expo
+
+Libraries:
+
+expo-sqlite
+expo-file-system
+expo-print
+expo-sharing
+expo-media-library
+react-navigation
+react-native-paper (optional UI library)
+
+---
+
+GENERAL REQUIREMENTS
+
+• Works fully offline
+• Stores all data locally
+• Tablet friendly layout
+• Large buttons and images
+• Fast loading menu
+• Clean and professional UI
+• No internet required
+• All images stored locally
+• All client records saved locally
+
+---
+
+APP SCREENS
+
+HOME SCREEN
+
+Buttons:
+
+New Client Order
+Client History
+Manage Menu
+Export Backup
+
+---
+
+CLIENT DETAILS SCREEN
+
+Fields:
+
+Client Name
+Mobile Number
+Event Date
+Event Address
+
+Buttons:
+
+Save and Continue
+Cancel
+
+After saving client details, open Menu Categories.
+
+---
+
+MENU CATEGORY SCREEN
+
+Display categories as big cards with images.
+
+Example categories:
+
+Breakfast
+Welcome Drinks
+Lunch
+Starters
+Main Course
+Roti
+Rice Items
+Ice Cream
+Evening Snacks
+Dinner
+
+Clicking a category opens food items.
+
+---
+
+FOOD ITEMS SCREEN
+
+Display items with:
+
+Food Image
+Food Name
+Add Button
+
+Items should appear in a grid layout.
+
+Example items:
+
+Breakfast
+Idly
+Plain Dosa
+Masala Dosa
+Poori
+Upma
+
+Welcome Drinks
+Badam Milk
+Rose Milk
+Lemon Juice
+
+Lunch Starters
+Paneer Tikka
+Gobi Manchurian
+Veg Cutlet
+
+Main Course
+Veg Biryani
+Fried Rice
+Curd Rice
+
+Roti
+Butter Naan
+Chapati
+Paratha
+
+Ice Cream
+Vanilla
+Chocolate
+Butterscotch
+
+Evening Snacks
+Samosa
+Mirchi Bajji
+Cutlet
+
+Dinner
+Dosa
+Chapati
+Veg Curry
+Rice
+
+Clicking Add should add items to cart.
+
+---
+
+CART SCREEN
+
+Show selected items with:
+
+Image
+Item Name
+Category
+
+Allow:
+
+Remove Item
+View Total Items
+
+Buttons:
+
+Continue Selecting
+Generate Summary
+
+---
+
+SUMMARY SCREEN
+
+Show:
+
+Client Details
+Client Name
+Mobile Number
+Event Date
+Address
+
+Selected food items grouped by category.
+
+Buttons:
+
+Save PDF (WITH IMAGES)
+Export PDF (DETAILS ONLY)
+Finish Order
+
+PDF WITH IMAGES must include:
+
+Client details
+Food images
+Food names
+Date of creation
+
+PDF WITHOUT IMAGES must include:
+
+Client details
+Food item names only
+
+Both PDFs must be saved locally on the device.
+
+---
+
+CLIENT HISTORY SCREEN
+
+Show previous client orders:
+
+Client Name
+Mobile Number
+Event Date
+
+Clicking a client should open their previous order summary.
+
+---
+
+REUSE PREVIOUS MENU FEATURE
+
+Allow the catering owner to:
+
+Open a previous client order
+Copy the menu items
+Use the same menu for a new client
+
+This saves time when menus repeat.
+
+---
+
+MANAGE MENU SCREEN
+
+Allow full menu control from mobile.
+
+Options:
+
+Add Category
+Edit Category
+Delete Category
+
+Add Food Item
+Edit Food Item
+Delete Food Item
+
+Add Food Item Fields:
+
+Food Name
+Select Category
+Upload Image
+
+Images must be stored locally.
+
+---
+
+QUICK SEARCH FEATURE
+
+Add a search bar for menu items so the owner can quickly find items by name.
+
+---
+
+FAVORITE ITEMS FEATURE
+
+Allow the owner to mark items as Favorite.
+
+Favorites appear at the top for faster selection.
+
+---
+
+EXPORT BACKUP FEATURE
+
+Allow exporting all client and order data.
+
+Process:
+
+Fetch data from SQLite
+Convert to CSV file
+
+Save locally as:
+
+catering_backup.csv
+
+This allows the owner to copy the backup to PC or cloud later.
+
+---
+
+DATABASE STRUCTURE
+
+Table: clients
+
+id
+name
+phone
+eventDate
+address
+createdAt
+
+Table: orders
+
+id
+clientId
+foodName
+category
+image
+createdAt
+
+Table: menu_categories
+
+id
+name
+image
+
+Table: menu_items
+
+id
+name
+categoryId
+image
+favorite
+
+---
+
+PROJECT STRUCTURE
+
+components/
+
+FoodCard.js
+CategoryCard.js
+ClientForm.js
+
+screens/
+
+HomeScreen.js
+ClientDetailsScreen.js
+CategoryScreen.js
+FoodItemsScreen.js
+CartScreen.js
+SummaryScreen.js
+ClientHistoryScreen.js
+ManageMenuScreen.js
+AddCategoryScreen.js
+AddFoodItemScreen.js
+
+database/
+
+database.js
+
+utils/
+
+pdfGenerator.js
+pdfWithoutImages.js
+backupExport.js
+
+App.js
+
+---
+
+IMPORTANT BEHAVIOR
+
+App must:
+
+Work completely offline
+Save all data locally
+Load menu images quickly
+Allow menu editing from mobile
+Generate PDF summaries
+Export backup files
+Maintain client history
+Allow menu reuse
+Support tablet usage
+
+---
+
+FINAL RESULT
+
+The finished application should allow a catering owner to:
+
+Enter client details
+Show menu items with pictures
+Select food items easily
+Generate menu summary
+Save professional PDF with images
+Export simple PDF without images
+Backup all client data
+View client history
+Reuse old menus
+Add new categories and food items directly from mobile
+Run everything completely offline
